@@ -1,0 +1,29 @@
+# Dependencies and build outputs (rebuilt inside the image)
+node_modules
+build
+httpserver/httpserver-linux-*
+
+# Git and CI
+.git
+.github
+.claude
+
+# Desktop / Electron artifacts (not needed for web Docker image)
+assets/macos
+assets/windows
+main.js
+preload.js
+webpack.config.js
+electron-builder.env
+
+# Docs and local tooling
+*.md
+.env
+.env.*
+docker-compose*.yml
+my_secret.txt
+
+# Tests and editor config
+coverage
+.vscode
+.idea
