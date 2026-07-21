@@ -1,41 +1,57 @@
-# ── Stage 1: Final image ─────────────────────────────────────────────────────
-# React app is pre-built in CI (native runner) and Go binary is cross-compiled
-# in CI, so no build stages are needed here. This eliminates all QEMU-emulated
-# build overhead when targeting linux/arm64.
-### Nginx or Apache can also be used, Caddy is just smaller in size
-FROM caddy:latest
+# syntax=docker/dockerfile:1
 
-# Copy pre-built website files (built by CI runner, platform-independent)
-COPY build/ /usr/share/caddy
+# ── Stage 1: Build React web app ──────────────────────────────────────────────
+FROM node:20-alpine AS web-builder
 
-# Copy pre-compiled Go binary for the target platform
+WORKDIR /app
+
+COPY package.json yarn.lock .yarnrc ./
+RUN yarn --ignore-scripts --network-timeout 1000000
+
+COPY . .
+RUN yarn build
+
+# ── Stage 2: Build Go httpserver ──────────────────────────────────────────────
+FROM golang:1.25-alpine AS go-builder
+
+WORKDIR /src
+
+COPY httpserver/go.mod httpserver/go.sum ./
+RUN go mod download
+
+COPY httpserver/ ./
+
 ARG TARGETARCH
-COPY httpserver/httpserver-linux-${TARGETARCH} /app/httpserver
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=${TARGETARCH} \
+	go build -trimpath -ldflags="-s -w" -o /out/httpserver .
 
-# Create uploads directory with proper permissions
+# ── Stage 3: Runtime ──────────────────────────────────────────────────────────
+FROM caddy:2.9-alpine
+
+COPY --from=web-builder /app/build /usr/share/caddy
+COPY --from=go-builder /out/httpserver /app/httpserver
+
+COPY docker/Caddyfile /etc/caddy/Caddyfile
+COPY docker/start.sh /start.sh
+
 RUN mkdir -p /app/uploads && \
-    chmod 755 /app/uploads
+	chmod 755 /app/uploads /app/httpserver /start.sh
 
-# Expose both Caddy (80), httpServer (8080), and KOReader sync server (7200) ports
 EXPOSE 80 8080 7200
 
-# Create startup script to run both services
-RUN echo '#!/bin/sh' > /start.sh && \
-    echo 'cd /app' >> /start.sh && \
-    echo '/app/httpserver &' >> /start.sh && \
-    echo 'caddy run --config /etc/caddy/Caddyfile' >> /start.sh && \
-    chmod +x /start.sh
+ENV ENABLE_HTTP_SERVER=false \
+	SERVER_USERNAME=admin \
+	SERVER_PASSWORD=securePass123 \
+	SERVER_PASSWORD_FILE=my_secret \
+	ENABLE_KOREADER_SERVER=false \
+	ENABLE_KOREADER_REGISTRATION=true \
+	ENABLE_OPDS=false \
+	PORT=8080 \
+	KOREADER_PORT=7200
 
-# Set default environment variables (can be overridden at runtime)
-ENV ENABLE_HTTP_SERVER=false
-ENV SERVER_USERNAME=admin
-ENV SERVER_PASSWORD=securePass123
-ENV SERVER_PASSWORD_FILE=my_secret
-ENV ENABLE_KOREADER_SERVER=false
-ENV ENABLE_KOREADER_REGISTRATION=true
-ENV ENABLE_OPDS=false
-
-# Define volume for uploads directory
 VOLUME ["/app/uploads"]
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+	CMD wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1
 
 CMD ["/start.sh"]
