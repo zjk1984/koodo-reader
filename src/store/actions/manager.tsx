@@ -3,6 +3,7 @@ import {
   KookitConfig,
   TokenService,
 } from "../../assets/lib/kookit-extra-browser.min";
+import { hasProAccess, isPaidMembershipEnabled } from "../../constants/appConfig";
 import BookModel from "../../models/Book";
 import PluginModel from "../../models/Plugin";
 import { Dispatch } from "redux";
@@ -252,6 +253,7 @@ export function handleFetchUserInfo() {
       }
     }
     if (
+      isPaidMembershipEnabled() &&
       userInfo &&
       userInfo.valid_until < parseInt(new Date().getTime() / 1000 + "")
     ) {
@@ -395,7 +397,7 @@ export function handleFetchPlugins() {
           }
         }
         TokenService.getToken("is_authed").then((value) => {
-          let isAuthed = value === "yes";
+          let isAuthed = hasProAccess(value);
           if (
             isAuthed &&
             ConfigService.getReaderConfig("isDisableAI") !== "yes"
@@ -552,6 +554,10 @@ export function handleFetchPlugins() {
 export function handleFetchAuthed() {
   return (dispatch: Dispatch) => {
     try {
+      if (!isPaidMembershipEnabled()) {
+        dispatch(handleAuthed(true));
+        return;
+      }
       TokenService.getToken("is_authed").then((value) => {
         let isAuthed = value === "yes";
         if (isAuthed && !ConfigService.getItem("serverRegion")) {

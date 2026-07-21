@@ -13,6 +13,7 @@ import { CommonTool } from "../../assets/lib/kookit-extra-browser.min";
 import DatabaseService from "../storage/databaseService";
 import Book from "../../models/Book";
 import i18n from "../../i18n";
+import { hasProAccess } from "../../constants/appConfig";
 import { getCloudConfig } from "./common";
 import CoverUtil from "./coverUtil";
 import { LocalFileManager } from "./localFile";
@@ -221,7 +222,7 @@ class BookUtil {
         id: "offline-book",
       });
       if (
-        (await TokenService.getToken("is_authed")) === "yes" &&
+        hasProAccess(await TokenService.getToken("is_authed")) &&
         (await this.isBookExistInCloud(book.key))
       ) {
         let timer = showDownloadProgress(
@@ -420,7 +421,7 @@ class BookUtil {
       return;
     }
     let isAuthed = await TokenService.getToken("is_authed");
-    if (isAuthed !== "yes") {
+    if (!hasProAccess(isAuthed)) {
       return;
     }
     let service = ConfigService.getItem("defaultSyncOption");
@@ -465,7 +466,7 @@ class BookUtil {
   }
   static async deleteCloudBook(key: string, format: string) {
     let isAuthed = await TokenService.getToken("is_authed");
-    if (isAuthed !== "yes") {
+    if (!hasProAccess(isAuthed)) {
       return;
     }
     let service = ConfigService.getItem("defaultSyncOption");

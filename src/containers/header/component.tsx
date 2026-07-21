@@ -42,6 +42,7 @@ import {
   vexComfirmAsync,
 } from "../../utils/common";
 import { driveList } from "../../constants/driveList";
+import { isPaidMembershipEnabled } from "../../constants/appConfig";
 import SupportDialog from "../../components/dialogs/supportDialog";
 import SyncService from "../../utils/storage/syncService";
 import { LocalFileManager } from "../../utils/file/localFile";
@@ -822,6 +823,7 @@ class Header extends React.Component<HeaderProps, HeaderState> {
         </div>
 
         {!this.props.isAuthed &&
+        isPaidMembershipEnabled() &&
         !this.state.isHidePro &&
         window.location.hostname !== "web.koodoreader.cn" ? (
           <div className="header-report-container">
@@ -852,7 +854,8 @@ class Header extends React.Component<HeaderProps, HeaderState> {
             ></span>
           </div>
         ) : null}
-        {this.props.isAuthed &&
+        {isPaidMembershipEnabled() &&
+        this.props.isAuthed &&
         this.props.userInfo &&
         ((this.props.userInfo.type === "pro" &&
           this.props.userInfo.valid_until <
@@ -898,7 +901,8 @@ class Header extends React.Component<HeaderProps, HeaderState> {
             </span>
           </div>
         ) : null}
-        {this.props.isAuthed &&
+        {isPaidMembershipEnabled() &&
+        this.props.isAuthed &&
         this.props.userInfo &&
         this.props.userInfo.type === "trial" &&
         this.props.userInfo.valid_until >

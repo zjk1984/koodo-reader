@@ -12,6 +12,7 @@ import {
 } from "../../assets/lib/kookit-extra-browser.min";
 import { getCloudConfig } from "./common";
 import { LocalFileManager } from "./localFile";
+import { hasProAccess } from "../../constants/appConfig";
 declare var window: any;
 class AsyncQueue {
   private queue: (() => Promise<void>)[] = [];
@@ -358,7 +359,7 @@ class CoverUtil {
   }
   static async uploadCover(cover: string) {
     let isAuthed = await TokenService.getToken("is_authed");
-    if (isAuthed !== "yes") {
+    if (!hasProAccess(isAuthed)) {
       return;
     }
     if (isElectron) {
@@ -461,7 +462,7 @@ class CoverUtil {
   }
   static async deleteCloudCover(key: string) {
     let isAuthed = await TokenService.getToken("is_authed");
-    if (isAuthed !== "yes") {
+    if (!hasProAccess(isAuthed)) {
       return;
     }
     let coverList = await this.getCloudCoverList();
