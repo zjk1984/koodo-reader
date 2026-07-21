@@ -7,7 +7,7 @@ export const appConfig = {
    * When true, Pro features require a paid membership (default production behavior).
    * When false, all Pro features are available without membership verification.
    */
-  isEnablePaidMembership: true,
+  isEnablePaidMembership: false,
 };
 
 export function isPaidMembershipEnabled(): boolean {
